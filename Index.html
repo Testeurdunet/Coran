@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3d2e">
+<title>Coran</title>
+<style>
+  body { margin: 0; font-family: sans-serif; background: #fdfaf3; color: #222; }
+  header { position: sticky; top: 0; background: #0b3d2e; color: #fff; padding: 10px; z-index: 5; }
+  select, button, input { font-size: 16px; margin: 4px; }
+  #controls { display: flex; flex-wrap: wrap; align-items: center; }
+  .verse { padding: 14px 16px; border-bottom: 1px solid #e5dfcf; }
+  .ar { font-size: 28px; line-height: 2.2; text-align: right; direction: rtl; font-family: 'Amiri', 'Traditional Arabic', serif; }
+  .fr { font-size: 16px; color: #444; margin-top: 6px; }
+  .num { color: #0b3d2e; font-weight: bold; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div id="controls">
+    <select id="sourate"></select>
+    <button id="play">Lecture</button>
+    <label>Vitesse <input type="range" id="speed" min="1" max="10" value="3"></label>
+  </div>
+</header>
+<main id="verses"></main>
+
+<script>
+const select = document.getElementById('sourate');
+const versesDiv = document.getElementById('verses');
+const playBtn = document.getElementById('play');
+const speed = document.getElementById('speed');
+let scrolling = false;
+
+async function loadList() {
+  const r = await fetch('https://api.alquran.cloud/v1/surah');
+  const data = await r.json();
+  data.data.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.number;
+    o.textContent = s.number + '. ' + s.englishName + ' - ' + s.name;
+    select.appendChild(o);
+  });
+  loadSurah(1);
+}
+
+async function loadSurah(n) {
+  versesDiv.innerHTML = 'Chargement...';
+  const r = await fetch('https://api.alquran.cloud/v1/surah/' + n + '/editions/quran-uthmani,fr.hamidullah');
+  const data = await r.json();
+  const ar = data.data[0].ayahs;
+  const fr = data.data[1].ayahs;
+  versesDiv.innerHTML = '';
+  ar.forEach((a, i) => {
+    const d = document.createElement('div');
+    d.className = 'verse';
+    d.innerHTML = '<div class="num">' + a.numberInSurah + '</div>' +
+      '<div class="ar">' + a.text + '</div>' +
+      '<div class="fr">' + fr[i].text + '</div>';
+    versesDiv.appendChild(d);
+  });
+  window.scrollTo(0, 0);
+}
+
+select.addEventListener('change', () => loadSurah(select.value));
+
+playBtn.addEventListener('click', () => {
+  scrolling = !scrolling;
+  playBtn.textContent = scrolling ? 'Pause' : 'Lecture';
+  if (scrolling) step();
+});
+
+function step() {
+  if (!scrolling) return;
+  window.scrollBy(0, speed.value * 0.5);
+  requestAnimationFrame(step);
+}
+
+loadList();
+</script>
+</body>
+</html>
